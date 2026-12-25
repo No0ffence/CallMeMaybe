@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 from pydantic import TypeAdapter, ValidationError
-from .models import Func, Prompt
+from .models import Func, Prompt, Output
 
 
 class DataLoadError(Exception):
@@ -10,6 +10,10 @@ class DataLoadError(Exception):
 
 def read_data(functions_path: Path, tests_path: Path):
     validated_funcs = validate(functions_path, TypeAdapter(list[Func]))
+    if not validated_funcs:
+        raise DataLoadError("The functions list is empty")
+    if len(validated_funcs) != len({x.name for x in validated_funcs}):
+        raise DataLoadError("There are duplicates in the functions")
     validated_prompts = validate(tests_path, TypeAdapter(list[Prompt]))
     return validated_funcs, validated_prompts
 
@@ -31,5 +35,11 @@ def validate(path, ta: TypeAdapter[list]):
     return validated_data
 
 
-def write_output():
-    pass
+def write_output(outputs: list[Output],
+                 path: Path = Path("data/output/function_calls.json")):
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([obj.model_dump() for obj in outputs], f, indent=2)
+    except OSError as e:
+        raise DataLoadError(f"Failed to write output file {path}: {e}") from e

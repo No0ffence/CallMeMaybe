@@ -10,7 +10,7 @@ def main():
         functions, prompts = read_data(paths.functions_definition, paths.input)
 
         print(functions,"\n\n", prompts)
-        # write_output()
+        #write_output()
     except Exception as e:
         print(e)
         sys.exit()
